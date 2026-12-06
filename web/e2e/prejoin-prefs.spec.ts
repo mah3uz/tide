@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fakeSfu, fakeSfuLaunchArgs } from './fake-sfu';
 import { defaultState, mockApi } from './mock-api';
 
@@ -116,25 +116,30 @@ async function setup(page: Page, devices: FakeDevice[]): Promise<void> {
 const camera = (page: Page) => page.getByRole('combobox', { name: 'Camera' });
 const microphone = (page: Page) => page.getByRole('combobox', { name: 'Microphone' });
 
+async function choose(select: Locator, deviceId: string): Promise<void> {
+  await select.click();
+  await select.page().locator(`[role="option"][data-value="${deviceId}"]`).click();
+}
+
 test('a guest who has joined once finds name, devices and on/off state prefilled', async ({
   page
 }) => {
   await setup(page, [front, back, micA, micB]);
   await openPrejoin(page);
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
-  await expect(camera(page)).toHaveValue('cam-front');
+  await expect(camera(page)).toHaveAttribute('data-value', 'cam-front');
 
   await page.getByRole('textbox', { name: 'Name' }).fill('Grace Guest');
-  await camera(page).selectOption('cam-back');
-  await microphone(page).selectOption('mic-b');
+  await choose(camera(page), 'cam-back');
+  await choose(microphone(page), 'mic-b');
   await toggle(page, 'camera').click();
   await expect(toggle(page, 'camera')).toHaveAttribute('aria-pressed', 'false');
   await join(page);
 
   await openPrejoin(page, 'other-room');
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Grace Guest');
-  await expect(camera(page)).toHaveValue('cam-back');
-  await expect(microphone(page)).toHaveValue('mic-b');
+  await expect(camera(page)).toHaveAttribute('data-value', 'cam-back');
+  await expect(microphone(page)).toHaveAttribute('data-value', 'mic-b');
   await expect(toggle(page, 'camera')).toHaveAttribute('aria-pressed', 'false');
   await expect(toggle(page, 'microphone')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -144,11 +149,11 @@ test('choices are saved on Join only', async ({ page }) => {
   await setup(page, [front, back, micA, micB]);
   await openPrejoin(page);
   await page.getByRole('textbox', { name: 'Name' }).fill('Never Joined');
-  await camera(page).selectOption('cam-back');
+  await choose(camera(page), 'cam-back');
 
   await openPrejoin(page);
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
-  await expect(camera(page)).toHaveValue('cam-front');
+  await expect(camera(page)).toHaveAttribute('data-value', 'cam-front');
 });
 
 test('a remembered device that is unplugged falls back to the default without an error', async ({
@@ -157,8 +162,8 @@ test('a remembered device that is unplugged falls back to the default without an
   await setup(page, [front, back, micA, micB]);
   await openPrejoin(page);
   await page.getByRole('textbox', { name: 'Name' }).fill('Grace Guest');
-  await camera(page).selectOption('cam-back');
-  await microphone(page).selectOption('mic-b');
+  await choose(camera(page), 'cam-back');
+  await choose(microphone(page), 'mic-b');
   await join(page);
 
   await page.evaluate(
@@ -167,8 +172,8 @@ test('a remembered device that is unplugged falls back to the default without an
   );
   await openPrejoin(page);
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Grace Guest');
-  await expect(camera(page)).toHaveValue('cam-front');
-  await expect(microphone(page)).toHaveValue('mic-a');
+  await expect(camera(page)).toHaveAttribute('data-value', 'cam-front');
+  await expect(microphone(page)).toHaveAttribute('data-value', 'mic-a');
   await expect(toggle(page, 'camera')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -177,7 +182,7 @@ test('a device whose id rotated is matched by its label', async ({ page }) => {
   await setup(page, [front, back, micA]);
   await openPrejoin(page);
   await page.getByRole('textbox', { name: 'Name' }).fill('Grace Guest');
-  await camera(page).selectOption('cam-back');
+  await choose(camera(page), 'cam-back');
   await join(page);
 
   const rotated = [{ ...front, deviceId: 'new-front' }, { ...back, deviceId: 'new-back' }, micA];
@@ -186,7 +191,7 @@ test('a device whose id rotated is matched by its label', async ({ page }) => {
     JSON.stringify(rotated)
   );
   await openPrejoin(page);
-  await expect(camera(page)).toHaveValue('new-back');
+  await expect(camera(page)).toHaveAttribute('data-value', 'new-back');
 });
 
 test('a signed-in host keeps the session name; only devices and state are remembered', async ({
@@ -201,7 +206,7 @@ test('a signed-in host keeps the session name; only devices and state are rememb
   await openPrejoin(page);
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Ada Host');
 
-  await camera(page).selectOption('cam-back');
+  await choose(camera(page), 'cam-back');
   await join(page);
 
   const stored = await page.evaluate(() => localStorage.getItem('tide:prejoin:v1'));

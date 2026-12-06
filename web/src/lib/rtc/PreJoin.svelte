@@ -1,12 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount, type Snippet } from 'svelte';
-  import {
-    CaretDown,
-    Microphone,
-    MicrophoneSlash,
-    VideoCamera,
-    VideoCameraSlash
-  } from 'phosphor-svelte';
+  import { Microphone, MicrophoneSlash, VideoCamera, VideoCameraSlash } from 'phosphor-svelte';
   import {
     Room,
     createLocalAudioTrack,
@@ -18,6 +12,7 @@
   import { clampAspect, observeAspect } from './aspect';
   import { attachMediaTrack } from './mediaElement';
   import Button from '#lib/ui/Button.svelte';
+  import Select from '#lib/ui/Select.svelte';
   import ThemeToggle from '#lib/ui/ThemeToggle.svelte';
   import Wordmark from '#lib/ui/Wordmark.svelte';
   import { pickDevice, readPrejoinPrefs, rememberDevice, writePrejoinPrefs } from './prejoinPrefs';
@@ -61,7 +56,9 @@
   let audioTrack: LocalAudioTrack | undefined;
   let micLevel = $state(0);
   let previewBusy = $state(true);
-  let previewError = $state('');
+  // A device that failed to open: its field says so instead of an error line.
+  let camFailed = $state(false);
+  let micFailed = $state(false);
 
   let audioContext: AudioContext | undefined;
   let analyser: AnalyserNode | undefined;
@@ -106,11 +103,11 @@
         return;
       }
       cameraTrack = track;
-      previewError = '';
+      camFailed = false;
     } catch {
       if (request === cameraRequest) {
         camEnabled = false;
-        previewError = 'Camera unavailable.';
+        camFailed = true;
       }
     }
   }
@@ -171,9 +168,13 @@
       audioContext = context;
       analyser = nextAnalyser;
       audioSource = source;
+      micFailed = false;
       sampleMicLevel();
     } catch {
-      if (request === audioRequest) micEnabled = false;
+      if (request === audioRequest) {
+        micEnabled = false;
+        micFailed = true;
+      }
     }
   }
 
@@ -182,9 +183,7 @@
     try {
       // LiveKit asks for camera and microphone in one request to read device
       // names, so one busy or missing device fails it for both.
-      await refreshDevices(true).catch(() => {
-        previewError = 'Check camera and microphone access.';
-      });
+      await refreshDevices(true).catch(() => undefined);
       await Promise.all([startCamera(), startMicrophone()]);
       await refreshDevices(false);
     } finally {
@@ -206,13 +205,14 @@
     else stopMeter();
   }
 
-  async function changeCamera(event: Event): Promise<void> {
-    videoDeviceId = (event.currentTarget as HTMLSelectElement).value;
+  // Picking another device after one failed is asking for it to be on.
+  async function changeCamera(): Promise<void> {
+    if (camFailed) camEnabled = true;
     if (camEnabled) await startCamera();
   }
 
-  async function changeMicrophone(event: Event): Promise<void> {
-    audioDeviceId = (event.currentTarget as HTMLSelectElement).value;
+  async function changeMicrophone(): Promise<void> {
+    if (micFailed) micEnabled = true;
     if (micEnabled) await startMicrophone();
   }
 
@@ -319,37 +319,33 @@
       </label>
 
       <div class="device-row">
-        <label class="field">
+        <div class="field">
           <span>Camera</span>
-          <span class="select">
-            <select
-              bind:value={videoDeviceId}
-              onchange={changeCamera}
-              disabled={cameras.length === 0}
-            >
-              {#each cameras as device, index (device.deviceId)}
-                <option value={device.deviceId}>{device.label || `Camera ${index + 1}`}</option>
-              {/each}
-            </select>
-            <CaretDown size={14} weight="regular" aria-hidden="true" />
-          </span>
-        </label>
+          <Select
+            label="Camera"
+            bind:value={videoDeviceId}
+            items={cameras.map((device, index) => ({
+              value: device.deviceId,
+              label: device.label || `Camera ${index + 1}`
+            }))}
+            status={cameras.length === 0 || camFailed ? 'Unavailable' : ''}
+            onchange={changeCamera}
+          />
+        </div>
 
-        <label class="field">
+        <div class="field">
           <span>Microphone</span>
-          <span class="select">
-            <select
-              bind:value={audioDeviceId}
-              onchange={changeMicrophone}
-              disabled={microphones.length === 0}
-            >
-              {#each microphones as device, index (device.deviceId)}
-                <option value={device.deviceId}>{device.label || `Microphone ${index + 1}`}</option>
-              {/each}
-            </select>
-            <CaretDown size={14} weight="regular" aria-hidden="true" />
-          </span>
-        </label>
+          <Select
+            label="Microphone"
+            bind:value={audioDeviceId}
+            items={microphones.map((device, index) => ({
+              value: device.deviceId,
+              label: device.label || `Microphone ${index + 1}`
+            }))}
+            status={microphones.length === 0 || micFailed ? 'Unavailable' : ''}
+            onchange={changeMicrophone}
+          />
+        </div>
       </div>
 
       <div class="mic-control">
@@ -380,8 +376,8 @@
         </div>
       </div>
 
-      {#if error || previewError}
-        <p class="error" role="alert">{error || previewError}</p>
+      {#if error}
+        <p class="error" role="alert">{error}</p>
       {/if}
 
       <Button type="submit" variant="accent" class="join" disabled={previewBusy}>
@@ -547,8 +543,7 @@
     font-size: 12px;
   }
 
-  input,
-  select {
+  input {
     width: 100%;
     height: 44px;
     min-width: 0;
@@ -560,36 +555,8 @@
     transition: border-color var(--dur-1) var(--ease-out);
   }
 
-  input:hover,
-  select:hover:not(:disabled) {
+  input:hover {
     border-color: var(--ink-3);
-  }
-
-  .select {
-    position: relative;
-    display: block;
-    min-width: 0;
-  }
-
-  select {
-    padding-right: 36px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    appearance: none;
-  }
-
-  select:disabled {
-    color: var(--ink-3);
-  }
-
-  .select :global(svg) {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    color: var(--ink-3);
-    pointer-events: none;
-    translate: 0 -50%;
   }
 
   .device-row {
