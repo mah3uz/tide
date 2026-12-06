@@ -172,7 +172,12 @@ export async function fakeSfu(page: Page, { metadata = '' } = {}): Promise<FakeS
     send(ws, {
       case: 'join',
       value: {
-        room: { sid: 'RM_fake', name: 'fake', metadata: roomMetadata },
+        room: {
+          sid: 'RM_fake',
+          name: 'fake',
+          metadata: roomMetadata,
+          creationTimeMs: BigInt(Date.now())
+        },
         participant: {
           sid: 'PA_local',
           identity,

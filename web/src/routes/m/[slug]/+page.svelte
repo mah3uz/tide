@@ -29,6 +29,7 @@
   import RoomStage from '#lib/rtc/RoomStage.svelte';
   import { setConnectionChrome } from '#lib/rtc/connection.svelte.js';
   import { RoomState, type PreJoinOptions } from '#lib/rtc/room.svelte.js';
+  import { formatDuration, meetingStartedAt } from '#lib/rtc/meetingTime.js';
   import { playLobbyKnockSound } from '#lib/sounds.js';
   import { clearRejoinGrant, readRejoinGrant, storeRejoinGrant } from '#lib/rejoin.js';
 
@@ -71,6 +72,9 @@
   let pageHidden = $state(false);
   // The knock's words for screen readers, in a polite live region.
   let lobbyAnnouncement = $state('');
+  let startedAt = 0;
+  let joinedAt = 0;
+  let summary = $state<{ meeting: string; mine: string }>();
 
   $effect(() => {
     if (meetingState !== 'connected') return;
@@ -86,6 +90,7 @@
     ) {
       leaveMeetingChrome();
       clearRejoinGrant(slug);
+      summarize();
       meetingState = 'ended';
       return;
     }
@@ -159,6 +164,9 @@
     meetingState = 'joining';
     try {
       await rtc.connect(admission.ws_url, admission.token, options);
+      joinedAt = Date.now();
+      startedAt = meetingStartedAt(rtc.room) ?? joinedAt;
+      summary = undefined;
       meetingState = 'connected';
       if (canManage) subscribeToHostLobby();
     } catch {
@@ -257,7 +265,13 @@
     pending = [];
     peopleOpen = false;
     setConnectionChrome('connected');
+    summarize();
     meetingState = 'left';
+  }
+
+  function summarize(): void {
+    const now = Date.now();
+    summary = { meeting: formatDuration(now - startedAt), mine: formatDuration(now - joinedAt) };
   }
 
   function handleRemoved(): void {
@@ -394,9 +408,19 @@
         <Button variant="accent" onclick={rejoin}>Try again</Button>
       {:else if meetingState === 'left'}
         <p class="state-message">You left the meeting.</p>
+        {#if summary}
+          <p class="state-note summary" data-testid="meeting-summary">
+            It has run {summary.meeting}. You were in it for {summary.mine}.
+          </p>
+        {/if}
         <Button variant="accent" onclick={rejoin}>Rejoin</Button>
       {:else if meetingState === 'ended'}
         <p class="state-message">The meeting ended.</p>
+        {#if summary}
+          <p class="state-note summary" data-testid="meeting-summary">
+            It lasted {summary.meeting}. You were in it for {summary.mine}.
+          </p>
+        {/if}
         <Button variant="accent" href="/">Go to dashboard</Button>
       {:else if meetingState === 'removed'}
         <p class="state-message">You were removed from the meeting.</p>
@@ -488,6 +512,10 @@
     color: var(--ink-3);
     font-family: var(--font-mono);
     font-size: 13px;
+  }
+
+  .summary {
+    text-wrap: balance;
   }
 
   .room-name {

@@ -11,7 +11,8 @@
   import MeetingDetails from '#lib/ui/MeetingDetails.svelte';
   import ParticipantPanel from '#lib/ui/ParticipantPanel.svelte';
   import ThemeToggle from '#lib/ui/ThemeToggle.svelte';
-  import WallClock from '#lib/ui/WallClock.svelte';
+  import MeetingClock from '#lib/ui/MeetingClock.svelte';
+  import { meetingStartedAt } from './meetingTime';
   import PresentingCard from './PresentingCard.svelte';
   import StageTile from './StageTile.svelte';
   import RemoteAudioRenderer from './RemoteAudioRenderer.svelte';
@@ -65,6 +66,8 @@
   const phone = new MediaQuery('(max-width: 639.98px)');
   // Below this a side sheet lies over the stage on a scrim (ChatPanel, ParticipantPanel).
   const sheetOverlays = new MediaQuery('(max-width: 899.98px)');
+  // The stage mounts once connected, when the room's record has arrived.
+  const startedAt = $derived(meetingStartedAt(rtc.room) ?? Date.now());
   const meetingURL = $derived(`${location.origin}/m/${encodeURIComponent(roomSlug)}`);
   let focusParticipant = $derived(rtc.participants.find((participant) => participant.screenShare));
   // Orbit (speaker) view unless you pick the grid; your pick stays put as
@@ -328,7 +331,7 @@
       </div>
     {/if}
     <div class="header-end">
-      <WallClock />
+      <MeetingClock {startedAt} />
       <ThemeToggle />
     </div>
   </header>
