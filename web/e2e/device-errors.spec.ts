@@ -522,3 +522,25 @@ test('the device menu works from the keyboard', async ({ page }) => {
   await expect(caret).toBeFocused();
   await expect.poll(() => cameraDeviceId(page), { timeout: 10_000 }).toBe('cam-3');
 });
+
+test('a camera in use at pre-join still lists both devices to choose from', async ({ page }) => {
+  // The guest can only pick another camera, or see which microphone is on,
+  // from these lists; an empty list leaves them stuck with the failed device.
+  await mockApi(page, defaultState());
+  await fakeSfu(page);
+  await installCapture(page);
+  await page.addInitScript(() => {
+    (window as unknown as CaptureWindow).__tideCapture.fail.video = 'NotReadableError';
+  });
+  await page.goto('/m/standup');
+
+  await expect(page.getByText('Camera unavailable.')).toBeVisible();
+  const camera = page.getByRole('combobox', { name: 'Camera' });
+  await expect(camera.locator('option')).toHaveText([
+    'Test camera 1',
+    'Test camera 2',
+    'Test camera 3'
+  ]);
+  await expect(camera).toBeEnabled();
+  await expect(page.getByRole('combobox', { name: 'Microphone' })).toHaveValue('mic-1');
+});

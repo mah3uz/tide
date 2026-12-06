@@ -180,12 +180,13 @@
   async function initialize(): Promise<void> {
     previewBusy = true;
     try {
-      await refreshDevices(true);
+      // LiveKit asks for camera and microphone in one request to read device
+      // names, so one busy or missing device fails it for both.
+      await refreshDevices(true).catch(() => {
+        previewError = 'Check camera and microphone access.';
+      });
       await Promise.all([startCamera(), startMicrophone()]);
       await refreshDevices(false);
-    } catch {
-      previewError = 'Check camera and microphone access.';
-      await Promise.all([startCamera(), startMicrophone()]);
     } finally {
       previewBusy = false;
     }
