@@ -7,11 +7,13 @@ import {
   RoomEvent,
   Track,
   TrackPublication,
+  VideoPreset,
   type Participant,
   type RemoteParticipant,
   type RemoteTrackPublication,
   type RoomEventCallbacks,
-  type ScreenShareCaptureOptions
+  type ScreenShareCaptureOptions,
+  type TrackPublishOptions
 } from 'livekit-client';
 import {
   playNewMessageSound,
@@ -87,6 +89,13 @@ const screenCapture: ScreenShareCaptureOptions = {
   selfBrowserSurface: 'exclude',
   surfaceSwitching: 'include',
   contentHint: 'detail'
+};
+// A slow link should make a shared screen choppy, never blurry: the layer a
+// slow viewer gets keeps full resolution at 5 fps, where LiveKit's halves it.
+// The preset only has to be at least the capture size for its scale to be 1.
+// Not VP9: Chrome holds a VP9 screen share to 5 fps even on a fast link.
+const screenPublish: TrackPublishOptions = {
+  screenShareSimulcastLayers: [new VideoPreset(1920, 1080, 800_000, 5)]
 };
 
 // The floor under every dropped event, including the ones neither we nor
@@ -582,7 +591,11 @@ export class RoomState {
         ? participant.setMicrophoneEnabled(enabled)
         : medium === 'camera'
           ? participant.setCameraEnabled(enabled)
-          : participant.setScreenShareEnabled(enabled, enabled ? screenCapture : undefined));
+          : participant.setScreenShareEnabled(
+              enabled,
+              enabled ? screenCapture : undefined,
+              enabled ? screenPublish : undefined
+            ));
       // Resolving is not success: LiveKit resolves with nothing when it gave
       // up waiting on a pending publication. Only a medium that is now what
       // was asked for has fixed its problem.
