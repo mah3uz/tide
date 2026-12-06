@@ -186,7 +186,7 @@
     <header class="top">
       <a class="home" href="/"><Wordmark size={20} /></a>
       <div class="account">
-        {#if currentUser?.transcripts}
+        {#if currentUser?.moil}
           <a class="round" href="/machines" aria-label="Machines" title="Machines">
             <Desktop size={18} weight="regular" aria-hidden="true" />
           </a>
@@ -194,7 +194,7 @@
         <InstallButton />
         <ThemeToggle />
         <!-- Without sign-in there is no account, and signing out would only
-             orphan the rooms this browser created (ARCHITECTURE.md §4.1). -->
+             orphan the rooms this browser created (docs/internals/auth.md). -->
         {#if !currentUser?.anonymous}
           <span
             class="avatar"

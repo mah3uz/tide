@@ -2,6 +2,8 @@ import { gunzipSync } from 'node:zlib';
 import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 import {
   JoinRequest,
+  ParticipantInfo_Kind,
+  ParticipantInfo_State,
   SignalRequest,
   SignalResponse,
   WrappedJoinRequest,
@@ -29,6 +31,9 @@ export interface FakeSfu {
   setRoomMetadata(metadata: string): void;
   /** Says someone else joined, publishing nothing: enough to be named in chat. */
   addParticipant(identity: string, name: string): void;
+  /** A program joins, as the server announces a participant of kind AGENT. */
+  addBot(identity: string, name: string): void;
+  removeBot(identity: string): void;
 }
 
 /** A response as its constructor takes it: nested messages may be partial. */
@@ -196,7 +201,29 @@ export async function fakeSfu(page: Page, { metadata = '' } = {}): Promise<FakeS
     (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' } })
   );
 
+  function botUpdate(identity: string, name: string, state: ParticipantInfo_State): void {
+    for (const ws of sockets) {
+      send(ws, {
+        case: 'update',
+        value: {
+          participants: [
+            {
+              sid: `PA_${identity}`,
+              identity,
+              name,
+              state,
+              kind: ParticipantInfo_Kind.AGENT,
+              metadata: '{"role":"bot"}'
+            }
+          ]
+        }
+      });
+    }
+  }
+
   return {
+    addBot: (identity, name) => botUpdate(identity, name, ParticipantInfo_State.ACTIVE),
+    removeBot: (identity) => botUpdate(identity, '', ParticipantInfo_State.DISCONNECTED),
     setRoomMetadata(metadata) {
       roomMetadata = metadata;
       for (const ws of sockets) {

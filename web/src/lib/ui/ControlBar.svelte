@@ -44,7 +44,7 @@
     chatOpen?: boolean;
     unreadChat?: number;
     canManage?: boolean;
-    /** Shows record: a host, on a deployment that records (ARCHITECTURE.md §8). */
+    /** Shows record: a host, on a deployment that records (docs/internals/recording.md). */
     canRecord?: boolean;
     roomSlug?: string;
     view?: 'grid' | 'speaker';

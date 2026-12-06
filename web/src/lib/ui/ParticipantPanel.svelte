@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MicrophoneSlash, VideoCameraSlash, X } from 'phosphor-svelte';
+  import { MicrophoneSlash, Robot, VideoCameraSlash, X } from 'phosphor-svelte';
   import { kick, muteParticipant } from '#lib/api/client.js';
   import type { LobbyRequestInfo } from '#lib/api/types.gen.js';
   import type { ParticipantView, RoomState } from '#lib/rtc/room.svelte.js';
@@ -120,6 +120,12 @@
               {#if participant.isLocal}<span class="you">(You)</span>{/if}
             </div>
             {#if rtc.isHostParticipant(participant)}<span class="role">Meeting host</span>{/if}
+            {#if participant.bot}
+              <span class="role bot">
+                <Robot size={16} weight="regular" aria-hidden="true" />
+                Bot
+              </span>
+            {/if}
           </div>
           <div class="media-state">
             {#if participant.micMuted}
@@ -328,6 +334,12 @@
     color: var(--ink-3);
     font-size: 12px;
     line-height: 16px;
+  }
+
+  .bot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .media-state {

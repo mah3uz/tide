@@ -1,13 +1,13 @@
 # Fork notes
 
 This is a fork of [Convex-Works/tide](https://github.com/Convex-Works/tide).
-Upstream's `AGENTS.md`, `docs/ARCHITECTURE.md` and `docs/DEPLOYMENT.md` stay
+Upstream's `AGENTS.md`, `docs/internals/web.md` and `docs/operations/deployment.md` stay
 almost identical to upstream so merges stay clean; each carries one pointer
 line to this file. Where this file disagrees with them, this file wins.
 
 ## Design language
 
-This replaces [ARCHITECTURE.md §10](ARCHITECTURE.md#10-design-language).
+This replaces [web.md's design language](internals/web.md#design-language).
 
 Calm, small, precise. Text is minimal: controls are icon-first
 (phosphor-svelte) with tooltips; words appear where they carry information.
@@ -51,7 +51,7 @@ read in the meeting (names, "(You)") stay in Roboto.
 local participant is "Name (You)" and the host carries a secondary line,
 "Meeting host", in `--ink-3` (Meet's pattern). The pre-join account line
 says "· Host" in secondary ink. The human room name is shown during join and
-lobby transitions and in the stage's top-left cluster (ARCHITECTURE.md §9);
+lobby transitions and in the stage's top-left cluster;
 room slugs are kept out of the meeting UI except inside the meeting URL in its
 details popover.
 
@@ -100,7 +100,7 @@ line.
 ## Feature additions
 
 Upstream freezes its feature list
-([ARCHITECTURE.md §1](ARCHITECTURE.md#1-principles)). This fork adds the
+([decisions.md](internals/decisions.md#the-feature-list-is-frozen)). This fork adds the
 following, each deliberately small. File transfer in general stays out.
 
 - **Installable PWA.** A web manifest plus a service worker that caches the app
@@ -126,8 +126,7 @@ following, each deliberately small. File transfer in general stays out.
 
 ## Configuration
 
-Added to [DEPLOYMENT.md's configuration reference](DEPLOYMENT.md#configuration)
-and the variable list in ARCHITECTURE.md §12.
+Added to [deployment.md's configuration reference](operations/deployment.md#configuration).
 
 | Variable           | Default | Meaning                                                                                                                         |
 | ------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -198,11 +197,11 @@ deployment without recording, and the OIDC and session lines too for an
 anonymous one. tide's 8080 is not published, so trusting the whole
 `dokploy-network` subnet admits only the proxies and containers on it. Leave
 `TIDE_MEDIA_NODE_IP` unset unless the host's public address is not its own
-([The media address](DEPLOYMENT.md#the-media-address)). The recorder joins tide's network
+([The media address](operations/deployment.md#the-media-address)). The recorder joins tide's network
 namespace when it starts, so a tide container that restarts on its own leaves
 the recorder disconnected until it restarts too; redeploying restarts both.
 SQLite lives in the `tide-data` volume: back it up as in [Back up
-state](DEPLOYMENT.md#back-up-state), not by copying the volume while tide runs.
+state](operations/deployment.md#back-up-state), not by copying the volume while tide runs.
 
 ## Keeping up with upstream
 

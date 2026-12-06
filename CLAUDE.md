@@ -1,13 +1,13 @@
 # tide (fork)
 
 This repository is a fork of Convex-Works/tide. Where this file or
-`docs/FORK.md` disagrees with `AGENTS.md` or `docs/ARCHITECTURE.md`, this file
+`docs/FORK.md` disagrees with `AGENTS.md` or `docs/internals/`, this file
 and `FORK.md` win. Read `AGENTS.md` for everything they do not change.
 
 Rules that differ from upstream:
 
 - Design contract: `docs/FORK.md` ("Design language") replaces
-  ARCHITECTURE.md §10. Light and dark themes on one layout (follows the system,
+  the design language in `docs/internals/web.md`. Light and dark themes on one layout (follows the system,
   header toggle; the recorder page is always dark). Use the semantic tokens in
   `web/src/app.css` (`--bg`, `--surface`, `--ink`, `--accent`, `--rec`,
   `--r-*`...), never hex values. Roboto + JetBrains Mono (self-hosted),
@@ -36,8 +36,8 @@ Rules that differ from upstream:
 - To take updates: `git fetch upstream`, fast-forward `main` to `upstream/main`,
   then `git merge main` into `redesigned`. Merge, never rebase.
 - Keep fork changes in new files. Keep edits to upstream files (`AGENTS.md`,
-  `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`) to the one pointer line each
+  `docs/internals/web.md`, `docs/operations/deployment.md`) to the one pointer line each
   already carries; put fork documentation in `docs/FORK.md`.
 - Fork-only deployment (Dokploy) and settings (`TIDE_CHAT_IMAGES`) are
-  documented in `docs/FORK.md`, not DEPLOYMENT.md.
+  documented in `docs/FORK.md`, not `docs/operations/deployment.md`.
 - `make check` must pass before any commit that touches code.

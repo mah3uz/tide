@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MicrophoneSlash } from 'phosphor-svelte';
+  import { MicrophoneSlash, Robot } from 'phosphor-svelte';
   import { initials, participantColor } from '#lib/ui/participantColor.js';
   import Waveform from '#lib/ui/Waveform.svelte';
   import { clampAspect, observeAspect } from './aspect';
@@ -122,16 +122,23 @@
       </span>
     {/if}
     <span class="portal-label" title={participant.name}>
+      {#if participant.bot}<Robot size={12} weight="regular" aria-label="Bot" />{/if}
       {#if participant.isLocal}<span class="you">You</span>{:else}{participant.name}{/if}
     </span>
   {:else if shape !== 'hidden'}
-    <!-- A long name ellipsizes on one line; "(You)" and the muted icon stay. -->
+    <!-- A long name ellipsizes on one line; "(You)", the bot tag and the muted icon stay. -->
     <div class="name-label" title={participant.name}>
       {#if participant.microphone?.track && !participant.microphone.muted}
         <Waveform track={participant.microphone.track} />
       {/if}
       <span class="name">{participant.name}</span>
       {#if participant.isLocal}<span class="you">(You)</span>{/if}
+      {#if participant.bot}
+        <span class="bot">
+          <Robot size={16} weight="regular" aria-hidden="true" />
+          Bot
+        </span>
+      {/if}
       {#if participant.micMuted}
         <MicrophoneSlash size={16} weight="regular" aria-label="Microphone muted" />
       {/if}
@@ -341,6 +348,10 @@
     color: var(--ink-3);
   }
 
+  .portal-label :global(svg) {
+    vertical-align: -2px;
+  }
+
   .muted-badge {
     position: absolute;
     z-index: 2;
@@ -391,14 +402,25 @@
     text-overflow: ellipsis;
   }
 
-  .you {
+  .you,
+  .bot {
     flex: none;
     color: var(--ink-2);
+  }
+
+  .bot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .name-label :global(svg) {
     flex: none;
     color: var(--rec-ink);
+  }
+
+  .name-label .bot :global(svg) {
+    color: inherit;
   }
 
   .video-hidden {

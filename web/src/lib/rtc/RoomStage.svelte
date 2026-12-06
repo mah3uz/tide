@@ -16,6 +16,7 @@
   import StageTile from './StageTile.svelte';
   import RemoteAudioRenderer from './RemoteAudioRenderer.svelte';
   import { ConnectionState } from 'livekit-client';
+  import { setBotChrome } from './connection.svelte';
   import { attachMediaTrack } from './mediaElement';
   import { popoutMethod, popOutTab, popOutVideo, popOutWindow, type Popout } from './sharePopout';
   import type { ChatMessage, RoomState } from './room.svelte';
@@ -27,6 +28,7 @@
     roomName,
     onleave,
     canManage = false,
+    isOwner = false,
     canRecord = false,
     pending = [],
     peopleOpen = $bindable(false),
@@ -40,7 +42,9 @@
     roomName: string;
     onleave: () => void;
     canManage?: boolean;
-    /** A host on a deployment that records (ARCHITECTURE.md §8). */
+    /** The room's owner, not only a manager: offers a bot session (docs/internals/auth.md). */
+    isOwner?: boolean;
+    /** A host on a deployment that records (docs/internals/recording.md). */
     canRecord?: boolean;
     pending?: LobbyRequestInfo[];
     peopleOpen?: boolean;
@@ -116,6 +120,11 @@
       lensIdentity: promoted?.identity
     })
   );
+  // The hairline lives outside the stage, and leaves with it.
+  $effect(() => {
+    setBotChrome(rtc.botPresent);
+    return () => setBotChrome(false);
+  });
 
   let previousPendingCount = 0;
   let chatOpen = $state(false);
@@ -281,11 +290,20 @@
     <div class="room-status" data-testid="stage-cluster">
       <span class="mark"><BrandMark size={16} /></span>
       <h1 class="room-name" title={roomName}>{roomName}</h1>
-      <MeetingDetails url={meetingURL} />
+      <MeetingDetails url={meetingURL} slug={roomSlug} {isOwner} />
       {#if rtc.isRecording}
         <span class="rec-chip" data-testid="recording-chip"
           ><span class="rec-dot" aria-hidden="true"></span>REC</span
         >
+      {/if}
+      {#if rtc.botPresent}
+        <span
+          class="bot-chip"
+          data-testid="bot-chip"
+          title="A program is in this meeting and hears what is said"
+        >
+          BOT
+        </span>
       {/if}
     </div>
     <!-- Autoplay policy blocks playback until a gesture. Without this the
@@ -503,7 +521,7 @@
     flex-wrap: wrap;
   }
 
-  /* Mark, name, (i), REC: the name is the only part that gives way. */
+  /* Mark, name, (i), REC, BOT: the name is the only part that gives way. */
   .room-status {
     display: flex;
     min-width: 0;
@@ -529,7 +547,8 @@
     text-overflow: ellipsis;
   }
 
-  .rec-chip {
+  .rec-chip,
+  .bot-chip {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -558,6 +577,11 @@
     flex: 0 1 auto;
     align-items: center;
     gap: 8px;
+  }
+
+  .bot-chip {
+    color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
   }
 
   .playback-unlock {
